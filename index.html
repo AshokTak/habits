@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Habits</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Habits</h1>
+      <div class="header-meta">
+        <p class="date" id="today-date"></p>
+        <p class="progress-label" id="progress-label"></p>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    </header>
+
+    <div class="add-habit">
+      <input
+        type="text"
+        id="habit-input"
+        placeholder="Add a new habit..."
+        maxlength="60"
+        autocomplete="off"
+      />
+      <button id="add-btn">Add</button>
+    </div>
+
+    <ul id="habit-list"></ul>
+    <p class="empty-state" id="empty-state">No habits yet. Add one above.</p>
+
+    <section id="calendar-section"></section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
