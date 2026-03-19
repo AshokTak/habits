@@ -18,20 +18,32 @@
     </header>
 
     <div class="add-habit">
-      <input
-        type="text"
-        id="habit-input"
-        placeholder="Add a new habit..."
-        maxlength="60"
-        autocomplete="off"
-      />
-      <button id="add-btn">Add</button>
+      <div class="add-row">
+        <input
+          type="text"
+          id="habit-input"
+          placeholder="New habit..."
+          maxlength="60"
+          autocomplete="off"
+        />
+        <button id="add-btn">Add</button>
+      </div>
+      <div class="cat-picker" id="cat-picker">
+        <!-- rendered by JS -->
+      </div>
     </div>
 
     <ul id="habit-list"></ul>
     <p class="empty-state" id="empty-state">No habits yet. Add one above.</p>
 
-    <section id="calendar-section"></section>
+    <section id="grid-section" style="display:none">
+      <div class="grid-title-row">
+        <span class="grid-month-label" id="grid-month-label"></span>
+      </div>
+      <div class="grid-scroll-wrap">
+        <div class="habit-grid" id="habit-grid"></div>
+      </div>
+    </section>
   </div>
 
   <script src="app.js"></script>

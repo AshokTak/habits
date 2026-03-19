@@ -9,6 +9,15 @@ const HABIT_COLORS = [
   { main: '#9333ea', light: '#faf5ff', mid: '#e9d5ff' }, // purple
 ];
 
+const CATEGORIES = [
+  { id: 'health',   label: 'Health',   color: '#10b981', bg: '#ecfdf5' },
+  { id: 'mind',     label: 'Mind',     color: '#8b5cf6', bg: '#f5f3ff' },
+  { id: 'work',     label: 'Work',     color: '#3b82f6', bg: '#eff6ff' },
+  { id: 'personal', label: 'Personal', color: '#f59e0b', bg: '#fffbeb' },
+];
+
+let selectedCatId = CATEGORIES[0].id;
+
 // ── State ──────────────────────────────────────────────────────────────────
 
 function todayKey() {
@@ -57,8 +66,12 @@ function habitColor(habit) {
   return HABIT_COLORS[(habit.colorIndex ?? 0) % HABIT_COLORS.length];
 }
 
+function getCategory(habit) {
+  return CATEGORIES.find(c => c.id === habit.categoryId) || CATEGORIES[3]; // default: personal
+}
+
 function escapeHtml(str) {
-  return str.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  return str.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 function streakLabel(streak, doneToday) {
@@ -67,14 +80,28 @@ function streakLabel(streak, doneToday) {
   return `${streak} day streak 🔥`;
 }
 
-// Returns background color for a calendar day cell given completion ratio (0–1)
-// Uses grey for 0%, amber for partial < 50%, indigo for partial ≥ 50%, green for 100%
-function dayBgColor(ratio) {
-  if (ratio === 0) return { color: '#e2ddf5', dark: false };
-  if (ratio === 1) return { color: '#22c55e', dark: true };
-  if (ratio < 0.5) return { color: '#fbbf24', dark: true };
-  return { color: '#818cf8', dark: true };
+// ── Category picker ────────────────────────────────────────────────────────
+
+function renderCatPicker() {
+  const container = document.getElementById('cat-picker');
+  container.innerHTML = CATEGORIES.map(cat => `
+    <button
+      class="cat-pill${cat.id === selectedCatId ? ' active' : ''}"
+      data-cat="${cat.id}"
+      style="${cat.id === selectedCatId ? `background:${cat.color};` : ''}"
+    >
+      <span class="cat-dot" style="background:${cat.color}"></span>
+      ${cat.label}
+    </button>
+  `).join('');
 }
+
+document.getElementById('cat-picker').addEventListener('click', e => {
+  const pill = e.target.closest('.cat-pill');
+  if (!pill) return;
+  selectedCatId = pill.dataset.cat;
+  renderCatPicker();
+});
 
 // ── Render habits ──────────────────────────────────────────────────────────
 
@@ -86,25 +113,24 @@ function render() {
 
   list.innerHTML = '';
 
-  const doneCount = data.habits.filter((h) => h.completedDates?.includes(today)).length;
+  const doneCount = data.habits.filter(h => h.completedDates?.includes(today)).length;
   const total = data.habits.length;
 
-  // Update progress
-  const pct = total > 0 ? (doneCount / total) * 100 : 0;
-  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-fill').style.width = (total > 0 ? (doneCount / total) * 100 : 0) + '%';
   document.getElementById('progress-label').textContent = total > 0 ? `${doneCount} / ${total} done` : '';
 
   if (total === 0) {
     emptyState.classList.add('visible');
-    renderCalendar();
+    renderGrid();
     return;
   }
   emptyState.classList.remove('visible');
 
-  data.habits.forEach((habit) => {
+  data.habits.forEach(habit => {
     const doneToday = habit.completedDates?.includes(today);
     const streak = calcStreak(habit.completedDates || []);
     const c = habitColor(habit);
+    const cat = getCategory(habit);
 
     const li = document.createElement('li');
     li.className = 'habit-item' + (doneToday ? ' done' : '');
@@ -119,7 +145,10 @@ function render() {
         </svg>
       </div>
       <div class="habit-info">
-        <div class="habit-name">${escapeHtml(habit.name)}</div>
+        <div class="habit-name-row">
+          <span class="habit-name">${escapeHtml(habit.name)}</span>
+          <span class="cat-badge" style="background:${cat.bg};color:${cat.color}">${cat.label}</span>
+        </div>
         <div class="habit-streak">${streakLabel(streak, doneToday)}</div>
       </div>
       <button class="delete-btn" data-id="${habit.id}" aria-label="Delete habit">
@@ -132,118 +161,105 @@ function render() {
     list.appendChild(li);
   });
 
-  renderCalendar();
+  renderGrid();
 }
 
-// ── Render calendar ────────────────────────────────────────────────────────
+// ── Monthly grid ───────────────────────────────────────────────────────────
 
-function renderCalendar() {
+function renderGrid() {
   const data = loadData();
   const today = todayKey();
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const firstDow = new Date(year, month, 1).getDay(); // 0 = Sun
-  const section = document.getElementById('calendar-section');
 
-  const hasHabits = data.habits.length > 0;
-  // Show per-habit dots when 2–6 habits (keeps the cell readable)
-  const showDots = data.habits.length >= 2 && data.habits.length <= 6;
+  const section = document.getElementById('grid-section');
+  const grid = document.getElementById('habit-grid');
 
-  // Build completion map: dateStr → { ratio, completedIds }
-  const dayMap = {};
-  for (let d = 1; d <= daysInMonth; d++) {
-    const ds = dateKey(year, month + 1, d);
-    if (!hasHabits) {
-      dayMap[ds] = { ratio: null, completedIds: new Set() };
-    } else {
-      const done = data.habits.filter((h) => h.completedDates?.includes(ds));
-      dayMap[ds] = {
-        ratio: done.length / data.habits.length,
-        completedIds: new Set(done.map((h) => h.id)),
-      };
-    }
+  if (data.habits.length === 0) {
+    section.style.display = 'none';
+    return;
   }
+  section.style.display = '';
 
-  const monthName = now.toLocaleDateString('en-US', { month: 'long' });
+  // Month label like "· MARCH 2026 ·"
+  const monthName = now.toLocaleDateString('en-US', { month: 'long' }).toUpperCase();
+  document.getElementById('grid-month-label').textContent = `· ${monthName} ${year} ·`;
 
-  let html = `
-    <div class="cal-header">
-      <span class="cal-title">${monthName}</span>
-      <span class="cal-year">${year}</span>
-    </div>
-    <div class="cal-grid">
-      <div class="cal-dow">Su</div>
-      <div class="cal-dow">Mo</div>
-      <div class="cal-dow">Tu</div>
-      <div class="cal-dow">We</div>
-      <div class="cal-dow">Th</div>
-      <div class="cal-dow">Fr</div>
-      <div class="cal-dow">Sa</div>
-  `;
+  // Set CSS grid columns: [name col] + [one col per day]
+  const NAME_COL = '130px';
+  const DAY_COL = '20px';
+  grid.style.gridTemplateColumns = `${NAME_COL} repeat(${daysInMonth}, ${DAY_COL})`;
 
-  // Leading empty cells
-  for (let i = 0; i < firstDow; i++) {
-    html += `<div class="cal-day cal-empty"></div>`;
-  }
+  let html = '';
 
+  // ── Header row: empty corner + day numbers ──
+  html += `<div class="grid-name-cell header-spacer"></div>`;
   for (let d = 1; d <= daysInMonth; d++) {
     const ds = dateKey(year, month + 1, d);
     const isToday = ds === today;
-    const isFuture = ds > today;
-    const { ratio, completedIds } = dayMap[ds];
+    html += `<div class="grid-day-num${isToday ? ' is-today' : ''}">${d}</div>`;
+  }
 
-    let classes = 'cal-day';
-    let styleAttr = '';
+  // ── One row per habit ──
+  data.habits.forEach(habit => {
+    const c = habitColor(habit);
+    const cat = getCategory(habit);
 
-    if (isToday) classes += ' cal-today';
-    if (isFuture) classes += ' cal-future';
-
-    if (!isFuture && hasHabits && ratio !== null) {
-      const { color, dark } = dayBgColor(ratio);
-      styleAttr = `style="background:${color}"`;
-      if (dark) classes += ' cal-colored';
-    }
-
-    // Habit dots (only for 2–6 habits on non-future days)
-    let dotsHtml = '';
-    if (showDots && !isFuture) {
-      dotsHtml = '<div class="cal-dots">';
-      data.habits.forEach((h) => {
-        const done = completedIds.has(h.id);
-        const c = habitColor(h);
-        dotsHtml += `<span class="cal-dot" style="background:${done ? c.main : '#d1d5db'}"></span>`;
-      });
-      dotsHtml += '</div>';
-    }
-
+    // Name cell (sticky)
     html += `
-      <div class="${classes}" ${styleAttr}>
-        <span class="cal-day-num">${d}</span>
-        ${dotsHtml}
+      <div class="grid-name-cell">
+        <span class="grid-cat-dot" style="background:${cat.color}"></span>
+        <span class="grid-habit-label" title="${escapeHtml(habit.name)}">${escapeHtml(habit.name)}</span>
       </div>
     `;
-  }
 
-  html += `</div>`; // close cal-grid
+    // Day cells
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ds = dateKey(year, month + 1, d);
+      const isToday = ds === today;
+      const isFuture = ds > today;
+      const isDone = habit.completedDates?.includes(ds);
 
-  // Legend (only when habits exist)
-  if (hasHabits) {
-    const items = [
-      { color: '#e2ddf5', label: 'None' },
-      { color: '#fbbf24', label: 'Partial' },
-      { color: '#818cf8', label: 'Mostly' },
-      { color: '#22c55e', label: 'All done' },
-    ];
-    html += `<div class="cal-legend">`;
-    items.forEach(({ color, label }) => {
-      html += `<span><span class="leg-swatch" style="background:${color}"></span>${label}</span>`;
-    });
-    html += `</div>`;
-  }
+      let classes = 'grid-cell';
+      if (isFuture) classes += ' is-future';
 
-  section.innerHTML = html;
+      let style = '';
+      if (isDone) {
+        style = `background:${c.main}`;
+      } else if (isToday) {
+        style = `background:${c.light};outline:2px solid ${c.main};outline-offset:0px`;
+      } else if (!isFuture) {
+        style = `background:#ede9f5`;
+      }
+
+      html += `<div class="${classes}" style="${style}" title="${ds}"></div>`;
+    }
+  });
+
+  // ── Legend row ──
+  html += `
+    <div class="grid-name-cell" style="margin-top:10px;height:auto;padding-top:10px;border-top:1px solid #f0eef8;"></div>
+  `;
+  const legendItems = [
+    { color: '#ede9f5', label: 'Not done' },
+    { color: '#7c3aed', label: 'Done' },
+    { color: 'transparent', label: 'Upcoming', border: '1.5px dashed #e0dcf0' },
+  ];
+  // Render legend spanning remaining columns
+  html += `
+    <div style="grid-column: 2 / -1; display:flex; align-items:center; gap:14px; padding-top:10px; border-top:1px solid #f0eef8;">
+      ${legendItems.map(l => `
+        <span style="display:flex;align-items:center;gap:5px;font-size:0.68rem;color:#9189a8;">
+          <span style="width:10px;height:10px;border-radius:3px;background:${l.color};border:${l.border || 'none'};display:inline-block;flex-shrink:0"></span>
+          ${l.label}
+        </span>
+      `).join('')}
+    </div>
+  `;
+
+  grid.innerHTML = html;
 }
 
 // ── Actions ────────────────────────────────────────────────────────────────
@@ -256,6 +272,7 @@ function addHabit(name) {
     id: Date.now().toString(),
     name,
     colorIndex: data.habits.length % HABIT_COLORS.length,
+    categoryId: selectedCatId,
     completedDates: [],
   });
   saveData(data);
@@ -265,11 +282,11 @@ function addHabit(name) {
 function toggleHabit(id) {
   const data = loadData();
   const today = todayKey();
-  const habit = data.habits.find((h) => h.id === id);
+  const habit = data.habits.find(h => h.id === id);
   if (!habit) return;
   habit.completedDates = habit.completedDates || [];
   if (habit.completedDates.includes(today)) {
-    habit.completedDates = habit.completedDates.filter((d) => d !== today);
+    habit.completedDates = habit.completedDates.filter(d => d !== today);
   } else {
     habit.completedDates.push(today);
   }
@@ -279,7 +296,7 @@ function toggleHabit(id) {
 
 function deleteHabit(id) {
   const data = loadData();
-  data.habits = data.habits.filter((h) => h.id !== id);
+  data.habits = data.habits.filter(h => h.id !== id);
   saveData(data);
   render();
 }
@@ -293,21 +310,21 @@ document.getElementById('add-btn').addEventListener('click', () => {
   input.focus();
 });
 
-document.getElementById('habit-input').addEventListener('keydown', (e) => {
+document.getElementById('habit-input').addEventListener('keydown', e => {
   if (e.key === 'Enter') {
     addHabit(e.target.value);
     e.target.value = '';
   }
 });
 
-document.getElementById('habit-list').addEventListener('click', (e) => {
+document.getElementById('habit-list').addEventListener('click', e => {
   const check = e.target.closest('.habit-check');
   if (check) return toggleHabit(check.dataset.id);
   const del = e.target.closest('.delete-btn');
   if (del) return deleteHabit(del.dataset.id);
 });
 
-document.getElementById('habit-list').addEventListener('keydown', (e) => {
+document.getElementById('habit-list').addEventListener('keydown', e => {
   if (e.key === 'Enter' || e.key === ' ') {
     const check = e.target.closest('.habit-check');
     if (check) { e.preventDefault(); toggleHabit(check.dataset.id); }
@@ -320,4 +337,5 @@ document.getElementById('today-date').textContent = new Date().toLocaleDateStrin
   weekday: 'long', month: 'long', day: 'numeric',
 });
 
+renderCatPicker();
 render();

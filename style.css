@@ -5,19 +5,24 @@
 }
 
 :root {
-  --bg: #faf8ff;
   --surface: #ffffff;
-  --border: #e8e2f8;
+  --border: #e6e0f8;
   --text: #1e1b2e;
   --muted: #9189a8;
   --accent: #7c3aed;
   --accent-hover: #6d28d9;
   --danger: #ef4444;
   --radius: 12px;
+  --dot-color: rgba(124, 58, 237, 0.14);
+  --dot-size: 22px;
 }
 
 body {
-  background: linear-gradient(155deg, #faf8ff 0%, #fff4fd 45%, #f0f8ff 100%);
+  background-color: #faf8ff;
+  background-image:
+    radial-gradient(circle, var(--dot-color) 1.2px, transparent 1.2px),
+    linear-gradient(155deg, #faf8ff 0%, #fff4fd 45%, #f0f8ff 100%);
+  background-size: var(--dot-size) var(--dot-size), 100% 100%;
   background-attachment: fixed;
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -27,7 +32,7 @@ body {
 }
 
 .container {
-  max-width: 520px;
+  max-width: 560px;
   margin: 0 auto;
   padding: 52px 20px 80px;
 }
@@ -87,18 +92,26 @@ h1 {
 /* ── Add habit ───────────────────────────────────────────────────────────── */
 
 .add-habit {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 12px rgba(124, 58, 237, 0.06);
+}
+
+.add-row {
   display: flex;
   gap: 8px;
-  margin-bottom: 20px;
 }
 
 .add-habit input {
   flex: 1;
-  padding: 11px 16px;
+  padding: 9px 14px;
   border: 1.5px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 8px;
   font-size: 0.95rem;
-  background: var(--surface);
+  background: #faf8ff;
   outline: none;
   color: var(--text);
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -114,25 +127,55 @@ h1 {
 }
 
 .add-habit button {
-  padding: 11px 20px;
+  padding: 9px 18px;
   background: linear-gradient(135deg, #7c3aed, #9333ea);
   color: #fff;
   border: none;
-  border-radius: var(--radius);
-  font-size: 0.95rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
   transition: opacity 0.15s, transform 0.1s;
-  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.35);
+  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.3);
+  white-space: nowrap;
 }
 
-.add-habit button:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
+.add-habit button:hover { opacity: 0.9; transform: translateY(-1px); }
+.add-habit button:active { transform: translateY(0); }
+
+/* Category picker */
+.cat-picker {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
 }
 
-.add-habit button:active {
-  transform: translateY(0);
+.cat-pill {
+  padding: 3px 10px;
+  border-radius: 99px;
+  border: 1.5px solid transparent;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: #f4f2fb;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cat-pill .cat-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.cat-pill.active {
+  color: white;
+  border-color: transparent;
 }
 
 /* ── Habit list ──────────────────────────────────────────────────────────── */
@@ -152,7 +195,7 @@ h1 {
   border: 1.5px solid var(--border);
   border-left: 4px solid var(--hc-main, #d1d5db);
   border-radius: var(--radius);
-  padding: 14px 14px 14px 14px;
+  padding: 13px 14px;
   transition: transform 0.15s, box-shadow 0.15s, background 0.2s;
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.04);
 }
@@ -170,36 +213,36 @@ h1 {
 
 /* Checkbox */
 .habit-check {
-  width: 22px;
-  height: 22px;
+  width: 21px;
+  height: 21px;
   border: 2px solid var(--hc-main, #d1d5db);
-  border-radius: 7px;
+  border-radius: 6px;
   flex-shrink: 0;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: border-color 0.15s, background 0.15s;
-  background: transparent;
 }
 
 .habit-item.done .habit-check {
-  background: var(--hc-main, #22c55e);
-  border-color: var(--hc-main, #22c55e);
+  background: var(--hc-main);
+  border-color: var(--hc-main);
 }
 
-.habit-check svg {
-  display: none;
-}
-
-.habit-item.done .habit-check svg {
-  display: block;
-}
+.habit-check svg { display: none; }
+.habit-item.done .habit-check svg { display: block; }
 
 /* Habit info */
 .habit-info {
   flex: 1;
   min-width: 0;
+}
+
+.habit-name-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
 }
 
 .habit-name {
@@ -208,14 +251,23 @@ h1 {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--text);
 }
 
 .habit-item.done .habit-name {
-  color: var(--hc-main, #16a34a);
+  color: var(--hc-main);
   text-decoration: line-through;
-  text-decoration-color: var(--hc-main, #86efac);
+  text-decoration-color: var(--hc-main);
   opacity: 0.75;
+}
+
+.cat-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 99px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  letter-spacing: 0.02em;
 }
 
 .habit-streak {
@@ -225,7 +277,7 @@ h1 {
 }
 
 .habit-item.done .habit-streak {
-  color: var(--hc-main, #16a34a);
+  color: var(--hc-main);
   opacity: 0.8;
 }
 
@@ -243,13 +295,8 @@ h1 {
   transition: opacity 0.15s, color 0.15s;
 }
 
-.habit-item:hover .delete-btn {
-  opacity: 1;
-}
-
-.delete-btn:hover {
-  color: var(--danger);
-}
+.habit-item:hover .delete-btn { opacity: 1; }
+.delete-btn:hover { color: var(--danger); }
 
 /* Empty state */
 .empty-state {
@@ -260,143 +307,138 @@ h1 {
   display: none;
 }
 
-.empty-state.visible {
-  display: block;
-}
+.empty-state.visible { display: block; }
 
-/* ── Calendar ────────────────────────────────────────────────────────────── */
+/* ── Monthly Grid ─────────────────────────────────────────────────────────── */
 
-#calendar-section {
+#grid-section {
   margin-top: 36px;
   background: var(--surface);
   border: 1.5px solid var(--border);
   border-radius: 16px;
-  padding: 20px;
+  padding: 20px 20px 18px;
   box-shadow: 0 2px 16px rgba(124, 58, 237, 0.06);
 }
 
-#calendar-section:empty {
-  display: none;
+.grid-title-row {
+  margin-bottom: 14px;
 }
 
-.cal-header {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin-bottom: 16px;
-}
-
-.cal-title {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.cal-year {
-  font-size: 0.82rem;
-  color: var(--muted);
-}
-
-.cal-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
-}
-
-.cal-dow {
-  text-align: center;
-  font-size: 0.65rem;
-  font-weight: 700;
-  color: var(--muted);
-  padding: 2px 0 8px;
+.grid-month-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  color: var(--muted);
 }
 
-.cal-day {
-  aspect-ratio: 1;
-  border-radius: 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  padding: 5px 2px 4px;
-  background: #f4f2fb;
-  transition: transform 0.1s;
-  cursor: default;
-  overflow: hidden;
+/* Scrollable wrapper — enables sticky first column */
+.grid-scroll-wrap {
+  overflow-x: auto;
+  overflow-y: visible;
+  /* hide scrollbar but keep scrollability */
+  scrollbar-width: thin;
+  scrollbar-color: #ddd9f0 transparent;
+  padding-bottom: 4px;
 }
 
-.cal-day:hover {
-  transform: scale(1.08);
-  z-index: 1;
-  position: relative;
+.grid-scroll-wrap::-webkit-scrollbar {
+  height: 4px;
 }
 
-.cal-day.cal-empty {
+.grid-scroll-wrap::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.cal-day.cal-future {
-  background: #f4f2fb;
-  opacity: 0.38;
+.grid-scroll-wrap::-webkit-scrollbar-thumb {
+  background: #ddd9f0;
+  border-radius: 99px;
 }
 
-.cal-day.cal-today {
-  outline: 2.5px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.cal-day-num {
-  font-size: 0.68rem;
-  font-weight: 600;
-  color: var(--text);
-  line-height: 1;
-}
-
-/* When background is a dark color, lighten the number */
-.cal-day.cal-colored .cal-day-num {
-  color: rgba(255, 255, 255, 0.9);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-}
-
-.cal-dots {
-  display: flex;
+/* The grid itself */
+.habit-grid {
+  display: grid;
+  /* grid-template-columns set via JS */
   gap: 2px;
-  flex-wrap: wrap;
-  justify-content: center;
-  padding-bottom: 1px;
-  min-height: 6px;
+  min-width: max-content;
 }
 
-.cal-dot {
-  width: 4px;
-  height: 4px;
+/* Day-number header cells */
+.grid-day-num {
+  width: 20px;
+  height: 20px;
+  font-size: 0.58rem;
+  font-weight: 700;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  letter-spacing: -0.02em;
+}
+
+.grid-day-num.is-today {
+  background: var(--accent);
+  color: #fff;
+  border-radius: 50%;
+}
+
+/* Habit name column — sticky */
+.grid-name-cell {
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 10px;
+  height: 20px;
+}
+
+.grid-name-cell.header-spacer {
+  /* top-left corner */
+}
+
+.grid-cat-dot {
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   flex-shrink: 0;
 }
 
-/* Legend */
-.cal-legend {
-  display: flex;
-  gap: 14px;
-  margin-top: 14px;
-  flex-wrap: wrap;
-  justify-content: center;
+.grid-habit-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 108px;
 }
 
-.cal-legend span {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.7rem;
-  color: var(--muted);
+/* Individual day cells */
+.grid-cell {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  transition: transform 0.1s;
+  cursor: default;
 }
 
-.leg-swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  display: inline-block;
-  flex-shrink: 0;
+.grid-cell:hover {
+  transform: scale(1.2);
+  z-index: 1;
+  position: relative;
+}
+
+.grid-cell.is-future {
+  background: transparent !important;
+  border: 1.5px dashed #e0dcf0;
+}
+
+/* Row gap between habits */
+.grid-row-gap {
+  height: 3px;
+  grid-column: 1 / -1;
 }
