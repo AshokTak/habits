@@ -260,6 +260,58 @@ function renderGrid() {
   `;
 
   grid.innerHTML = html;
+
+  // Scroll so today's column is visible (centered in the viewport)
+  requestAnimationFrame(() => {
+    const wrap = document.querySelector('.grid-scroll-wrap');
+    if (!wrap) return;
+    const NAME_PX = 132; // 130px col + 2px gap
+    const DAY_PX  = 22;  // 20px cell + 2px gap
+    const todayDay = new Date().getDate();
+    const todayOffset = NAME_PX + (todayDay - 1) * DAY_PX;
+    wrap.scrollLeft = Math.max(0, todayOffset - wrap.clientWidth * 0.55);
+  });
+}
+
+// ── Confetti ───────────────────────────────────────────────────────────────
+
+function spawnConfetti(cx, cy, habitMainColor) {
+  const palette = [habitMainColor, '#fbbf24', '#f472b6', '#34d399', '#60a5fa', '#a78bfa'];
+  const count = 18;
+
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('div');
+    const size = 4 + Math.random() * 4;
+    const color = palette[Math.floor(Math.random() * palette.length)];
+    const isCircle = Math.random() > 0.4;
+
+    el.style.cssText = `
+      position:fixed;
+      width:${size}px;height:${size}px;
+      border-radius:${isCircle ? '50%' : '2px'};
+      background:${color};
+      left:${cx}px;top:${cy}px;
+      pointer-events:none;
+      z-index:9999;
+      transform:translate(-50%,-50%);
+    `;
+    document.body.appendChild(el);
+
+    const angle = (360 / count) * i + (Math.random() - 0.5) * 24;
+    const dist  = 28 + Math.random() * 44;
+    const dx    = Math.cos(angle * Math.PI / 180) * dist;
+    const dy    = Math.sin(angle * Math.PI / 180) * dist;
+    const rot   = (Math.random() - 0.5) * 480;
+
+    el.animate([
+      { transform: 'translate(-50%,-50%) scale(1) rotate(0deg)', opacity: 1 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0) rotate(${rot}deg)`, opacity: 0 },
+    ], {
+      duration: 550 + Math.random() * 250,
+      easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
+      fill: 'forwards',
+    }).onfinish = () => el.remove();
+  }
 }
 
 // ── Actions ────────────────────────────────────────────────────────────────
@@ -319,7 +371,22 @@ document.getElementById('habit-input').addEventListener('keydown', e => {
 
 document.getElementById('habit-list').addEventListener('click', e => {
   const check = e.target.closest('.habit-check');
-  if (check) return toggleHabit(check.dataset.id);
+  if (check) {
+    const id = check.dataset.id;
+    const alreadyDone = check.closest('.habit-item').classList.contains('done');
+    if (!alreadyDone) {
+      // Capture position before re-render wipes the DOM
+      const rect = check.getBoundingClientRect();
+      const data = loadData();
+      const habit = data.habits.find(h => h.id === id);
+      const color = habit ? habitColor(habit).main : '#7c3aed';
+      toggleHabit(id);
+      spawnConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2, color);
+    } else {
+      toggleHabit(id);
+    }
+    return;
+  }
   const del = e.target.closest('.delete-btn');
   if (del) return deleteHabit(del.dataset.id);
 });
